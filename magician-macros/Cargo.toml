@@ -1,0 +1,15 @@
+[package]
+name = "magician-macros"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+magician-core = { path = "../magician-core" }
+derive_more = { version = "2.1.1", features = ["full"]}
+glam = "0.32.1"
+proc-macro2 = "1"
+quote = "1"
+syn   = { version = "2", features = ["full", "visit", "extra-traits"] }

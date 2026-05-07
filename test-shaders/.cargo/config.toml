@@ -1,0 +1,2 @@
+[env]
+MAGICIAN_DBG_TREE = "true"

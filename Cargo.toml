@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "magician-core",
+    "test-shaders"
+]
+
+resolver = "2"
