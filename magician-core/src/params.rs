@@ -41,33 +41,22 @@ impl <const POSITION: u32, T> Location<POSITION, T> {
 }
 
 #[derive(Deref, DerefMut)]
-pub struct Group<const GROUP: u32, T> {
+pub struct Group<T> {
     data: T
 }
 
-impl <const GROUP: u32, T> Group<GROUP, T> {
+impl <T> Group<T> {
     pub fn new(data: T) -> Self {
         Self { data }
     }
 }
 
 #[derive(Deref, DerefMut)]
-pub struct Binding<const BINDING: u32, T> {
+pub struct Binding<T> {
     data: T
 }
 
-impl <const BINDING: u32, T> Binding<BINDING, T> {
-    pub fn new(data: T) -> Self {
-        Self { data }
-    }
-}
-
-#[derive(Deref, DerefMut)]
-pub struct ShaderInput<T> {
-    data: T
-}
-
-impl <T> ShaderInput<T> {
+impl <T> Binding<T> {
     pub fn new(data: T) -> Self {
         Self { data }
     }

@@ -5,7 +5,7 @@ use crate::textures::test_sample;
 
 
 pub struct CameraInput {
-    pub camera_vp: Binding<0, Mat4>
+    pub camera_vp: Uniform<Mat4>
 }
 
 pub struct VertexInput {
@@ -33,9 +33,9 @@ pub struct VertexOutput {
 
 #[shader]
 pub fn static_vertex_main(
-    camera: Group<0, CameraInput>,
-    model: ShaderInput<VertexInput>,
-    instance: ShaderInput<InstanceInput>
+    camera: Group<CameraInput>,
+    model: VertexInput,
+    instance: InstanceInput
 ) -> VertexOutput {
     let model_matrix = Mat4::from_cols(
         *instance.model_matrix_0, 

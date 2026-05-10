@@ -1,3 +1,4 @@
+use magician_core::convert_syn_file_to_wgsl;
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{parse_macro_input, ItemFn};
@@ -34,12 +35,21 @@ pub fn shader(_attr: TokenStream, item: TokenStream) -> TokenStream {
         ).expect("Failed to write test output");
     }
 
+    // convert to naga module
+    let naga_module = convert_syn_file_to_wgsl(&tree.file, fn_name.to_string())
+        .expect("Failed to build shader module");
+    std::fs::create_dir_all("./shader_out").expect("Failed to create shader_out directory");
+    std::fs::write(
+        format!("./shader_out/{}.wgsl", fn_name.to_string().as_str()), 
+        &naga_module
+    ).expect("Failed to write test output");
+
     let expanded = quote! {
         #input_fn
 
         #[doc(hidden)]
         #[allow(non_upper_case_globals, dead_code)]
-        pub const #const_name: &str = #tree_src;
+        pub const #const_name: &str = #naga_module;
     };
 
     expanded.into()

@@ -4,9 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+ahash = "0.8.12"
 derive_more = { version = "2.1.1", features = ["full"]}
 glam = "0.32.1"
+naga = { version = "29.0.3", features = ["serialize", "deserialize", "wgsl-out"] }
 prettyplease = "0.2.37"
 proc-macro2 = "1"
 quote = "1"
-syn   = { version = "2", features = ["full", "visit", "extra-traits"] }
+syn = { version = "2", features = ["full", "visit", "extra-traits"] }
