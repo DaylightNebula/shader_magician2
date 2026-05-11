@@ -51,11 +51,11 @@ impl <'a> ModuleBuilder<'a> {
             return self.functions.get(&name).ok_or(CompileError::PostInsertGetFail)
         } else {
             // get syn function
-            let Some(syn_function) = self.pre_build_functions.get(&name)
+            let Some(syn_function) = self.pre_build_functions.get(&name).cloned()
                 else { return Err(CompileError::MissingFunction(name)) };
 
             // validate no generics
-            if !syn_function.sig.generics.params.is_empty() { return Err(CompileError::GenericsNotAllowedHere) } 
+            if !syn_function.sig.generics.params.is_empty() { return Err(CompileError::GenericsNotAllowedHere) }
 
             // build arguments list
             let mut arguments = Vec::with_capacity(syn_function.sig.inputs.len());
@@ -74,11 +74,31 @@ impl <'a> ModuleBuilder<'a> {
                 arguments.push(argument);
             }
 
+            // build result
+            let result = match &syn_function.sig.output {
+                syn::ReturnType::Default => None,
+                syn::ReturnType::Type(_, ty) => Some(*ty.clone()),
+            };
+            let result = 
+                if let Some(result) = result { self.get_type(result).ok() }
+                else { None };
+            let result = 
+                if let Some((result, binding)) = result {
+                    if let Some(result) = result {
+                        Some(naga::FunctionResult {
+                            ty: result,
+                            binding
+                        })
+                    } else { None }
+                }
+                else { None };
+            println!("Result {result:?}");
+
             // create final function descriptor
             let function = naga::Function {
                 name: Some(name.clone()), 
                 arguments, 
-                result: None, 
+                result, 
                 local_variables: naga::Arena::new(), 
                 expressions: naga::Arena::new(), 
                 named_expressions: naga::FastIndexMap::default(), 
@@ -187,6 +207,45 @@ impl <'a> ModuleBuilder<'a> {
                     blend_src: None, 
                     per_primitive: false
                 };
+                Some((ty, Some(binding)))
+            },
+            "BuiltIn" => {
+                if generics.len() != 2 { return None }
+
+                // load arguments
+                let syn::GenericArgument::Const(syn::Expr::Block(loc)) = 
+                    generics[0] else { return None };
+                if loc.block.stmts.len() != 1 { return None }
+                let syn::Stmt::Expr(syn::Expr::Cast(loc), _) = 
+                    &loc.block.stmts[0] else { return None };
+                let syn::Expr::Path(loc) = 
+                    &*loc.expr else { return None };
+                let Some(builtin_ty) = 
+                    loc.path.segments.last().map(|a| a.ident.to_string()) 
+                    else { return None };
+                let syn::GenericArgument::Type(ty) =
+                    generics[1] else { return None };
+
+                // find built in
+                let builtin = match builtin_ty.as_str() {
+                    "VertexIndex" => naga::BuiltIn::VertexIndex,
+                    "InstanceIndex" => naga::BuiltIn::InstanceIndex,
+                    "Position" => naga::BuiltIn::Position { invariant: false },
+                    "FrontFacing" => naga::BuiltIn::FrontFacing,
+                    "FragDepth" => naga::BuiltIn::FragDepth,
+                    "LocalInvocationId" => naga::BuiltIn::LocalInvocationId,
+                    "LocalInvocationIndex" => naga::BuiltIn::LocalInvocationIndex,
+                    "GlobalInvocationId" => naga::BuiltIn::GlobalInvocationId,
+                    "WorkGroupId" => naga::BuiltIn::WorkGroupId,
+                    "NumWorkGroups" => naga::BuiltIn::NumWorkGroups,
+                    "SampleIndex" => naga::BuiltIn::SampleIndex,
+                    "SampleMask" => naga::BuiltIn::SampleMask,
+                    _ => return None
+                };
+
+                // compile result
+                let Ok((ty, _)) = self.get_type(ty.clone()) else { return None };
+                let binding = naga::Binding::BuiltIn(builtin);
                 Some((ty, Some(binding)))
             },
             "Group" => {

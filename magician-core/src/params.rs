@@ -12,8 +12,8 @@ pub enum BuiltInTy {
     LocalInvocationId = 5,
     LocalInvocationIndex = 6,
     GlobalInvocationId = 7,
-    WorkgroupId = 8,
-    NumWorkgroups = 9,
+    WorkGroupId = 8,
+    NumWorkGroups = 9,
     SampleIndex = 10,
     SampleMask = 11
 }
