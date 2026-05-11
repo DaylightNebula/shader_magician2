@@ -1,4 +1,4 @@
-use magician_core::{*, glam::*};
+use magician_core::*;
 use magician_macros::shader;
 
 use crate::textures::test_sample;
@@ -37,31 +37,31 @@ pub fn static_vertex_main(
     model: VertexInput,
     instance: InstanceInput
 ) -> VertexOutput {
-    let model_matrix = Mat4::from_cols(
+    let model_matrix = Mat4::new(
         *instance.model_matrix_0, 
         *instance.model_matrix_1, 
         *instance.model_matrix_2, 
         *instance.model_matrix_3
     );
-    let model_matrix_3x3 = Mat3::from_cols_array_2d(&[
-        [instance.model_matrix_0.x, instance.model_matrix_0.y, instance.model_matrix_0.z],
-        [instance.model_matrix_1.x, instance.model_matrix_1.y, instance.model_matrix_1.z],
-        [instance.model_matrix_2.x, instance.model_matrix_2.y, instance.model_matrix_2.z]
-    ]);
+
+    let model_matrix_3x3 = Mat3::new(
+        instance.model_matrix_0.xyz(),
+        instance.model_matrix_1.xyz(),
+        instance.model_matrix_2.xyz()
+    );
 
     let uvs = *model.uvs;
     let color = test_sample(uvs);
-    let world_normal = (model_matrix_3x3 * *model.normal).normalize();
-    let world_position_4 = model_matrix * Vec4::new(model.position.x, model.position.y, model.position.z, 1.0);
-    let world_position = Vec3::new(world_position_4.x, world_position_4.y, world_position_4.z);
-    let clip_position = camera.camera_vp.project_point3(world_position);
+    let world_normal = normalize_vec3(model_matrix_3x3 * *model.normal);
+    let world_position = model_matrix * Vec4::from_vec3_w(*model.position, 1.0);
+    let clip_position = *camera.camera_vp * world_position;
 
     return VertexOutput { 
-        clip_position: BuiltIn::new(Vec4::new(clip_position.x, clip_position.y, clip_position.z, 0.0)),
+        clip_position: BuiltIn::new(clip_position),
         uvs: Location::new(uvs),
         color: Location::new(color),
         world_normal: Location::new(world_normal),
-        world_position: Location::new(world_position),
+        world_position: Location::new(world_position.xyz()),
         mat_id: Location::new(*instance.mat_id)
     }
 }

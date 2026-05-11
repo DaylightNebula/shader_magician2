@@ -7,6 +7,7 @@ edition = "2024"
 ahash = "0.8.12"
 derive_more = { version = "2.1.1", features = ["full"]}
 glam = "0.32.1"
+half = "2.7.1"
 naga = { version = "29.0.3", features = ["serialize", "deserialize", "wgsl-out"] }
 prettyplease = "0.2.37"
 proc-macro2 = "1"
