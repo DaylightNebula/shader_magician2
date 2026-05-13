@@ -31,30 +31,30 @@ pub struct VertexOutput {
     pub mat_id: Location<4, u32>
 }
 
-#[shader]
+// #[shader]
 pub fn static_vertex_main(
     camera: Group<CameraInput>,
     model: VertexInput,
     instance: InstanceInput
 ) -> VertexOutput {
-    let model_matrix = Mat4::new(
+    let model_matrix: Mat4 = Mat4::new(
         *instance.model_matrix_0, 
         *instance.model_matrix_1, 
         *instance.model_matrix_2, 
         *instance.model_matrix_3
     );
 
-    let model_matrix_3x3 = Mat3::new(
+    let model_matrix_3x3: Mat3 = Mat3::new(
         instance.model_matrix_0.xyz(),
         instance.model_matrix_1.xyz(),
         instance.model_matrix_2.xyz()
     );
 
-    let uvs = *model.uvs;
-    let color = test_sample(uvs);
-    let world_normal = normalize_vec3(model_matrix_3x3 * *model.normal);
-    let world_position = model_matrix * Vec4::from_vec3_w(*model.position, 1.0);
-    let clip_position = *camera.camera_vp * world_position;
+    let uvs: Vec2 = *model.uvs;
+    let color: Vec4 = test_sample(uvs);
+    let world_normal: Vec3 = normalize_vec3(model_matrix_3x3 * *model.normal);
+    let world_position: Vec4 = model_matrix * Vec4::from_vec3_w(*model.position, 1.0);
+    let clip_position: Vec4 = *camera.camera_vp * world_position;
 
     return VertexOutput { 
         clip_position: BuiltIn::new(clip_position),

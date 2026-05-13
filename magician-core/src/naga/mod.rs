@@ -3,8 +3,10 @@ use std::{num::NonZero, sync::atomic::{AtomicU32, Ordering}};
 use ahash::AHashMap;
 
 pub mod builtin_types;
+pub mod functions;
 
 pub use builtin_types::*;
+pub use functions::*;
 
 pub struct ModuleBuilder<'a> {
     pub naga_module: naga::Module,
@@ -14,7 +16,6 @@ pub struct ModuleBuilder<'a> {
     pub pre_build_functions: AHashMap<String, &'a syn::ItemFn>,
     pub groups: AHashMap<u32, Vec<String>>
 }
-
 
 #[derive(Debug, Clone)]
 pub enum CompileError {
@@ -46,7 +47,7 @@ impl <'a> ModuleBuilder<'a> {
     }
 
     /// Get or compute a function of the given name.
-    fn get_function(&mut self, name: String) -> Result<&naga::Handle<naga::Function>, CompileError> {
+    pub(crate) fn get_function(&mut self, name: String) -> Result<&naga::Handle<naga::Function>, CompileError> {
         if self.functions.contains_key(&name) {
             return self.functions.get(&name).ok_or(CompileError::PostInsertGetFail)
         } else {
@@ -92,17 +93,23 @@ impl <'a> ModuleBuilder<'a> {
                     } else { None }
                 }
                 else { None };
-            println!("Result {result:?}");
+            
+            // build block
+            let mut builder = FunctionBuilder::default();
+            let block = &*syn_function.block;
+            for stmt in &block.stmts {
+                builder.append_stmt(self, stmt);
+            }
 
             // create final function descriptor
             let function = naga::Function {
                 name: Some(name.clone()), 
                 arguments, 
                 result, 
-                local_variables: naga::Arena::new(), 
+                local_variables: builder.local_vars, 
                 expressions: naga::Arena::new(), 
                 named_expressions: naga::FastIndexMap::default(), 
-                body: naga::Block::new(), 
+                body: builder.block, 
                 diagnostic_filter_leaf: None 
             };
             let span = naga::Span::UNDEFINED;
@@ -113,7 +120,7 @@ impl <'a> ModuleBuilder<'a> {
     }
 
     /// Get a naga handle to a naga type for the given type.
-    fn get_type(&mut self, ty: syn::Type) -> Result<(Option<naga::Handle<naga::Type>>, Option<naga::Binding>), CompileError> {
+    pub(crate) fn get_type(&mut self, ty: syn::Type) -> Result<(Option<naga::Handle<naga::Type>>, Option<naga::Binding>), CompileError> {
         match &ty {
             syn::Type::Path(ty_path) => {
                 if ty_path.qself.is_some() { return Err(CompileError::IllegalRustType("QSelf not allowed in types".to_string())) }
@@ -178,7 +185,7 @@ impl <'a> ModuleBuilder<'a> {
         }
     }
 
-    fn decode_binding(
+    pub(crate) fn decode_binding(
         &mut self,
         ident: &str,
         generics: &[&syn::GenericArgument]
@@ -267,7 +274,7 @@ impl <'a> ModuleBuilder<'a> {
         }
     }
 
-    fn decode_struct(
+    pub(crate) fn decode_struct(
         &mut self,
         ident: &str,
         generics: &[&syn::GenericArgument]
@@ -316,7 +323,7 @@ impl <'a> ModuleBuilder<'a> {
         Some((Some(handle), None))
     }
 
-    fn get_bindable_global_var(
+    pub(crate) fn get_bindable_global_var(
         &mut self, 
         name: String,
         source_ty: syn::Type,
